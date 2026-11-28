@@ -144,3 +144,12 @@ def test_capacity_change_rules(alice, bob, client, app):
     assert up.get_json()["event"]["available_seats"] == 45
 
 
+
+def test_login_state_does_not_leak_between_clients(alice, bob, client):
+    """Regression test: each client must only ever be itself."""
+    assert alice.get("/api/auth/me").get_json()["user"]["username"] == "alice_1"
+    assert bob.get("/api/auth/me").get_json()["user"]["username"] == "bob_1"
+    assert client.get("/api/auth/me").status_code == 401
+
+    ev = create(alice)
+    assert ev["organiser"] == "alice_1"
