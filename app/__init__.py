@@ -21,9 +21,10 @@ def create_app(config_object=Config):
     login_manager.session_protection = "strong"
 
     from . import models  # noqa: F401  (registers tables with SQLAlchemy)
-    from .routes import auth
+    from .routes import auth, events
 
     app.register_blueprint(auth.bp)
+    app.register_blueprint(events.bp)
     register_error_handlers(app)
 
     @login_manager.user_loader

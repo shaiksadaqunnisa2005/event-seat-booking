@@ -38,3 +38,69 @@ def validate_login(data):
     if not isinstance(email, str) or not email.strip() or not isinstance(password, str) or not password:
         return {}, {"credentials": "Email and password are required."}
     return {"email": email.strip().lower(), "password": password}, {}
+
+
+# ---------------------------------------------------------------- events
+from datetime import datetime, timezone  # noqa: E402
+
+MAX_CAPACITY = 100_000
+
+
+def _is_real_int(value):
+    # bool is a subclass of int in Python, so True would sneak through otherwise.
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def validate_capacity(value):
+    if not _is_real_int(value) or value < 1 or value > MAX_CAPACITY:
+        return None, f"Capacity must be a whole number between 1 and {MAX_CAPACITY}."
+    return value, None
+
+
+def validate_event_create(data, now=None):
+    errors = {}
+    if not isinstance(data, dict):
+        return {}, {"body": "Request body must be a JSON object."}
+    now = now or datetime.now(timezone.utc)
+
+    name = data.get("name")
+    description = data.get("description", "")
+    location = data.get("location")
+
+    if not isinstance(name, str) or not (3 <= len(name.strip()) <= 150):
+        errors["name"] = "Name must be 3-150 characters."
+    if not isinstance(description, str) or len(description) > 2000:
+        errors["description"] = "Description must be text of at most 2000 characters."
+    if not isinstance(location, str) or not (2 <= len(location.strip()) <= 200):
+        errors["location"] = "Location must be 2-200 characters."
+
+    starts_at = None
+    raw = data.get("starts_at")
+    if not isinstance(raw, str):
+        errors["starts_at"] = "Date and time is required (ISO 8601 with timezone)."
+    else:
+        try:
+            starts_at = datetime.fromisoformat(raw)
+        except ValueError:
+            errors["starts_at"] = "Date and time is not a valid ISO 8601 value."
+        else:
+            if starts_at.tzinfo is None:
+                errors["starts_at"] = "Date and time must include a timezone, e.g. 2026-12-20T18:00:00+05:30."
+            elif starts_at <= now:
+                errors["starts_at"] = "Event must start in the future."
+            else:
+                starts_at = starts_at.astimezone(timezone.utc)
+
+    capacity, cap_err = validate_capacity(data.get("capacity"))
+    if cap_err:
+        errors["capacity"] = cap_err
+
+    if errors:
+        return {}, errors
+    return {
+        "name": name.strip(),
+        "description": description.strip(),
+        "location": location.strip(),
+        "starts_at": starts_at,
+        "capacity": capacity,
+    }, {}

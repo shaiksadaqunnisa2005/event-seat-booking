@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from flask import g
 
 from app import create_app
 from app.config import TestConfig
@@ -12,6 +13,20 @@ from app.models import Event, User
 @pytest.fixture()
 def app():
     app = create_app(TestConfig)
+
+    # WHY THIS HOOK EXISTS
+    # The fixture below keeps ONE app context open for the whole test, so tests
+    # can use db.session directly. Flask reuses that open context for every
+    # request the test clients make, which means Flask's `g` object is SHARED
+    # by all requests, including requests from different clients.
+    # Flask-Login caches the logged-in user on `g`, so without this reset the
+    # last user to log in would appear logged in on EVERY client (an anonymous
+    # client would look like Bob). In production each request gets a fresh `g`,
+    # so this only makes the tests behave like production.
+    @app.before_request
+    def reset_cached_login_user():
+        g.pop("_login_user", None)
+
     with app.app_context():
         db.drop_all()
         db.create_all()
@@ -57,4 +72,5 @@ def make_event(app, make_user):
 
 @pytest.fixture()
 def client(app):
+    """A brand-new client with its own empty cookie jar = a logged-out visitor."""
     return app.test_client()
