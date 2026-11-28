@@ -33,6 +33,7 @@ def app():
         yield app
         db.session.remove()
         db.drop_all()
+        db.engine.dispose()  # close this test's pooled connections so they never pile up
 
 
 @pytest.fixture()
