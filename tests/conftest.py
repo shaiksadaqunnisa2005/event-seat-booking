@@ -74,3 +74,21 @@ def make_event(app, make_user):
 def client(app):
     """A brand-new client with its own empty cookie jar = a logged-out visitor."""
     return app.test_client()
+
+
+@pytest.fixture()
+def alice(app):
+    c = app.test_client()
+    r = c.post("/api/auth/register",
+               json={"username": "alice_1", "email": "alice@example.com", "password": "Secret123"})
+    assert r.status_code == 201
+    return c
+
+
+@pytest.fixture()
+def bob(app):
+    c = app.test_client()
+    r = c.post("/api/auth/register",
+               json={"username": "bob_1", "email": "bob@example.com", "password": "Secret123"})
+    assert r.status_code == 201
+    return c

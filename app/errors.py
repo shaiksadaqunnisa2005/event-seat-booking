@@ -1,9 +1,16 @@
 from flask import jsonify, request
 
+from .services.errors import ServiceError
+
 
 def register_error_handlers(app):
     def _is_api():
         return request.path.startswith("/api/")
+
+    @app.errorhandler(ServiceError)
+    def service_error(e):
+        body, status = e.to_response()
+        return jsonify(body), status
 
     @app.errorhandler(404)
     def not_found(_e):

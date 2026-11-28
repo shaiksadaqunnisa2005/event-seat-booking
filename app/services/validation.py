@@ -104,3 +104,13 @@ def validate_event_create(data, now=None):
         "starts_at": starts_at,
         "capacity": capacity,
     }, {}
+
+
+# ----------------------------------------------------------------- holds
+def validate_hold_quantity(data, max_seats):
+    if not isinstance(data, dict):
+        return None, "Request body must be a JSON object."
+    qty = data.get("quantity")
+    if not _is_real_int(qty) or qty < 1 or qty > max_seats:
+        return None, f"Quantity must be a whole number between 1 and {max_seats}."
+    return qty, None
