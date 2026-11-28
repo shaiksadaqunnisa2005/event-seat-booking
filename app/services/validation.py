@@ -114,3 +114,16 @@ def validate_hold_quantity(data, max_seats):
     if not _is_real_int(qty) or qty < 1 or qty > max_seats:
         return None, f"Quantity must be a whole number between 1 and {max_seats}."
     return qty, None
+
+
+# ------------------------------------------------------- idempotency key
+IDEMPOTENCY_KEY_RE = re.compile(r"[A-Za-z0-9_.:\-]{8,128}")
+
+
+def validate_idempotency_key(raw):
+    """Return (key, problem). problem is None, 'missing' or 'malformed'."""
+    if raw is None or raw == "":
+        return None, "missing"
+    if not IDEMPOTENCY_KEY_RE.fullmatch(raw):
+        return None, "malformed"
+    return raw, None

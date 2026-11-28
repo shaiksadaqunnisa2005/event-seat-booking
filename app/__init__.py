@@ -1,4 +1,4 @@
-from flask import Flask, jsonify, redirect, request
+from flask import Flask, abort, jsonify, redirect, request
 from sqlalchemy import text
 
 from .config import Config
@@ -21,11 +21,12 @@ def create_app(config_object=Config):
     login_manager.session_protection = "strong"
 
     from . import models  # noqa: F401  (registers tables with SQLAlchemy)
-    from .routes import auth, events, holds
+    from .routes import auth, bookings, events, holds
 
     app.register_blueprint(auth.bp)
     app.register_blueprint(events.bp)
     app.register_blueprint(holds.bp)
+    app.register_blueprint(bookings.bp)
     register_error_handlers(app)
 
     @login_manager.user_loader
@@ -37,6 +38,20 @@ def create_app(config_object=Config):
         if request.path.startswith("/api/"):
             return jsonify(error="unauthorized", message="Please log in."), 401
         return redirect("/login")
+
+    @app.before_request
+    def reject_out_of_range_ids():
+        """Ids in the database are 32-bit positive integers (1 .. 2,147,483,647).
+
+        Anything outside that range can never exist, so answer 404 right away.
+        We do this here and NOT inside a custom URL converter, because Werkzeug
+        turns a failed converter check into 405 'Method Not Allowed' whenever
+        another rule with the same path but a different method (GET vs DELETE)
+        was seen first.
+        """
+        for value in (request.view_args or {}).values():
+            if isinstance(value, int) and not 1 <= value <= 2_147_483_647:
+                abort(404)
 
     @app.before_request
     def block_cross_site_form_posts():

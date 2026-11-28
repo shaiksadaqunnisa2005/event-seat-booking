@@ -98,3 +98,14 @@ def lock_hold(hold_id):
         .with_for_update()
         .execution_options(populate_existing=True)
     ).scalar_one_or_none()
+
+
+def lock_booking(booking_ref):
+    """SELECT ... FOR UPDATE on one booking row (used by cancel)."""
+    _wait_at_most_5_seconds()
+    return db.session.execute(
+        select(Booking)
+        .where(Booking.booking_ref == booking_ref)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).scalar_one_or_none()

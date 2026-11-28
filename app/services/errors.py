@@ -13,3 +13,11 @@ class ServiceError(Exception):
         if self.details:
             body["details"] = self.details
         return body, self.status
+
+
+def fail(code, message, status, details=None):
+    """Roll back FIRST (so every row lock is released), then report the failure."""
+    from ..extensions import db
+
+    db.session.rollback()
+    raise ServiceError(code, message, status, details)
