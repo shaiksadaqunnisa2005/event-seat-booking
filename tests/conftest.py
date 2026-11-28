@@ -53,3 +53,8 @@ def make_event(app, make_user):
         return event
 
     return _make
+
+
+@pytest.fixture()
+def client(app):
+    return app.test_client()
