@@ -14,8 +14,8 @@ from .retry import with_retry
 BOOKING_REF_RE = re.compile(r"BK-[0-9A-F]{10}")
 
 
-def booking_to_dict(b):
-    ev = b.event
+def booking_to_dict(b, ev=None):
+    ev = ev or b.event
     return {
         "id": b.id,
         "booking_ref": b.booking_ref,

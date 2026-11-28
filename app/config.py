@@ -27,6 +27,11 @@ class Config:
     HOLD_DURATION_SECONDS = int(os.environ.get("HOLD_DURATION_SECONDS", 120))
     MAX_SEATS_PER_HOLD = int(os.environ.get("MAX_SEATS_PER_HOLD", 6))
 
+    # Background sweeper that tidies expired holds. Correctness does NOT depend on it
+    # (expiry is also enforced lazily on every read), it just keeps statuses accurate.
+    SWEEPER_ENABLED = os.environ.get("SWEEPER_ENABLED", "1") == "1"
+    SWEEPER_INTERVAL_SECONDS = int(os.environ.get("SWEEPER_INTERVAL_SECONDS", 15))
+
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = os.environ.get("FLASK_ENV") == "production"
@@ -34,6 +39,7 @@ class Config:
 
 class TestConfig(Config):
     TESTING = True
+    SWEEPER_ENABLED = False  # tests call the sweeper directly, never in the background
     SECRET_KEY = "test-secret-key"
     SQLALCHEMY_DATABASE_URI = _db_url("TEST_DATABASE_URL")
     SESSION_COOKIE_SECURE = False

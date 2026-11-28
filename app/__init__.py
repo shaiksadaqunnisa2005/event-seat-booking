@@ -1,3 +1,4 @@
+import click
 from flask import Flask, abort, jsonify, redirect, request
 from sqlalchemy import text
 
@@ -21,12 +22,14 @@ def create_app(config_object=Config):
     login_manager.session_protection = "strong"
 
     from . import models  # noqa: F401  (registers tables with SQLAlchemy)
-    from .routes import auth, bookings, events, holds
+    from .routes import auth, bookings, events, holds, me
+    from .services.expiry import ensure_sweeper_running, expire_overdue_holds
 
     app.register_blueprint(auth.bp)
     app.register_blueprint(events.bp)
     app.register_blueprint(holds.bp)
     app.register_blueprint(bookings.bp)
+    app.register_blueprint(me.bp)
     register_error_handlers(app)
 
     @login_manager.user_loader
@@ -38,6 +41,10 @@ def create_app(config_object=Config):
         if request.path.startswith("/api/"):
             return jsonify(error="unauthorized", message="Please log in."), 401
         return redirect("/login")
+
+    @app.before_request
+    def start_background_sweeper():
+        ensure_sweeper_running(app)
 
     @app.before_request
     def reject_out_of_range_ids():
@@ -78,5 +85,10 @@ def create_app(config_object=Config):
         """Proves the app can talk to the database."""
         db.session.execute(text("SELECT 1"))
         return jsonify(status="ok")
+
+    @app.cli.command("expire-holds")
+    def expire_holds_command():
+        """Run one sweep by hand (or from a scheduled job): flask expire-holds"""
+        click.echo(f"Expired {expire_overdue_holds()} overdue hold(s).")
 
     return app
