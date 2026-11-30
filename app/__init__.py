@@ -80,6 +80,16 @@ def create_app(config_object=Config):
                 415,
             )
 
+    @app.get("/")
+    def home():
+        """Placeholder landing page until the full frontend is built."""
+        return (
+            "<!doctype html><title>Event Seat Booking</title>"
+            "<h1>Event Seat Booking API</h1>"
+            "<p>Backend is running. Try <a href='/api/events'>/api/events</a> "
+            "or <a href='/health'>/health</a>.</p>"
+        )
+
     @app.get("/health")
     def health():
         """Proves the app can talk to the database."""

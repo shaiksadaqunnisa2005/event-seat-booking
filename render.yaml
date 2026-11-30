@@ -1,0 +1,39 @@
+# Render Blueprint: one free web service + one free PostgreSQL database.
+# Migrations run automatically on every start (free web services have no separate release step here).
+databases:
+  - name: seat-booking-db
+    plan: free
+    databaseName: seat_booking
+    user: seat_booking
+
+services:
+  - type: web
+    name: seat-booking
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # 1 worker x 4 threads: password hashing (scrypt) is memory-hungry, and the free instance is small.
+    # Seat-safety does NOT depend on this: it is enforced by PostgreSQL row locks.
+    startCommand: flask db upgrade && gunicorn wsgi:app --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: FLASK_APP
+        value: wsgi.py
+      - key: FLASK_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: seat-booking-db
+          property: connectionString
+      - key: SWEEPER_ENABLED
+        value: "1"
+      - key: SWEEPER_INTERVAL_SECONDS
+        value: "15"
+      - key: HOLD_DURATION_SECONDS
+        value: "120"
+      - key: MAX_SEATS_PER_HOLD
+        value: "6"
