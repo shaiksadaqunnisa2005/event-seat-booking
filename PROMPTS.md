@@ -1,10 +1,12 @@
 # AI Usage and Development Log
 
-**Project:** Event Seat Booking Backend  
-**Challenge:** Snovasys Fresher Hiring Challenge 2026  
-**Developer:** Shaik Sadaqunnisa  
-**Development period covered:** 26 November – 1 December 2026  
+**Project:** SeatWise — Event Seat Booking System
+**Challenge:** Snovasys Fresher Hiring Challenge 2026
+**Developer:** Shaik Sadaqunnisa
+**Development period covered:** 26 November – 1 December 2026
 **AI tools used:** ChatGPT and Claude
+
+---
 
 ---
 
@@ -464,7 +466,7 @@ Through this project, I learned about:
 | My Bookings | Completed |
 | Concurrency testing | Completed |
 | Database schema checks | Passed |
-| Full test suite | 101 passed |
+| Full test suite | 113 passed |
 | GitHub push | Completed |
 | Render deployment | Completed |
 | Live URL verification | Completed |
@@ -503,3 +505,82 @@ Through this project, I learned about:
 These checks verified the main booking, confirmation, idempotency, cancellation, expiry and My Bookings flows on the deployed application.
 
 The test event and account were created only for verification.
+---
+
+## 13. Full-Stack Frontend Integration and Final Application Verification
+
+**Date:** 1 December 2026
+
+**Project:** SeatWise — Event Seat Booking System
+
+### Prompt summary
+
+I asked the AI to help integrate a responsive frontend with the existing Flask and PostgreSQL booking backend.
+
+I wanted users to interact with the booking system through a website instead of having to send API requests manually.
+
+### AI assistance
+
+The AI helped with frontend integration and the following functionality:
+
+- Responsive SeatWise landing page.
+- Events listing and event details.
+- User registration, login and logout.
+- Event creation.
+- Live seat availability.
+- Temporary seat holds with a two-minute countdown.
+- Booking confirmation and hold release.
+- My Bookings page.
+- Booking details and cancellation.
+- Frontend and backend API integration.
+
+### My contribution and verification
+
+I followed the integration steps, checked the frontend locally, ran the test suite and verified the deployed website.
+
+I also tested the website using a mobile browser.
+
+### Final test results
+
+- Full automated test suite: **113 passed**.
+- Database schema verification: **13/13 checks passed**.
+- Previous concurrency tests continued to demonstrate that database locking prevents overselling.
+- Frontend and backend integration was verified.
+
+### Live website verification
+
+**Hosting:** Render
+
+**Live website:** https://seat-booking-c1em.onrender.com
+
+I tested the following user journey on the deployed website:
+
+1. Opened the SeatWise homepage.
+2. Viewed the available events.
+3. Opened the event details page.
+4. Registered a test account and logged in.
+5. Checked the available seat count.
+6. Successfully placed a temporary hold on one seat.
+7. Confirmed the booking.
+8. Received booking reference `BK-3F4ABA3B9E`.
+9. Opened My Bookings and verified the confirmed booking.
+
+The live booking showed one confirmed seat, zero active holds and a successful booking status.
+
+The homepage, event details, registration, login, seat holding, confirmation and My Bookings pages were checked without errors.
+
+### GitHub updates
+
+- Frontend integration: `dca4f80`
+- README update: `8829806`
+- Final README formatting: `fbe3e4b`
+
+All these commits were pushed to the public GitHub repository.
+
+### Result
+
+The project was extended from a backend-only booking API into a complete full-stack event seat booking application.
+
+The deployed website supports the main user booking journey, and the automated tests and database verification checks passed.
+
+The final challenge submission and its documentation review remain separate completion tasks.
