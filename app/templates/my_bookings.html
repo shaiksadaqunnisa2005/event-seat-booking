@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% set active = 'mine' %}
+{% block title %}My bookings{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+  <div><h1 class="h3 mb-1">My bookings</h1>
+    <p class="text-body-secondary mb-0">Only you can see these.</p></div>
+  <a class="btn btn-primary" href="/events">Find an event</a>
+</div>
+<div id="legend" class="mb-3"></div>
+<ul class="nav nav-pills gap-1 mb-3 flex-wrap" id="tabs" role="tablist">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#pane-active" type="button" role="tab">Active holds <span class="badge text-bg-light" id="c-active">0</span></button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#pane-confirmed" type="button" role="tab">Confirmed <span class="badge text-bg-light" id="c-confirmed">0</span></button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#pane-expired" type="button" role="tab">Expired <span class="badge text-bg-light" id="c-expired">0</span></button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#pane-cancelled" type="button" role="tab">Cancelled <span class="badge text-bg-light" id="c-cancelled">0</span></button></li>
+</ul>
+<div class="tab-content">
+  <div class="tab-pane fade show active" id="pane-active" role="tabpanel"></div>
+  <div class="tab-pane fade" id="pane-confirmed" role="tabpanel"></div>
+  <div class="tab-pane fade" id="pane-expired" role="tabpanel"></div>
+  <div class="tab-pane fade" id="pane-cancelled" role="tabpanel"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const { h, api, legend, holdCard, bookingCard, historyCard } = SeatWise;
+  document.getElementById('legend').append(legend(true));
+
+  function fill(id, items, emptyText, build) {
+    const pane = document.getElementById(id);
+    pane.replaceChildren();
+    if (!items.length) pane.append(h('p', {class: 'text-body-secondary py-3'}, emptyText));
+    items.forEach(x => pane.append(build(x)));
+  }
+
+  async function load() {
+    const res = await api('GET', '/api/me/bookings');
+    if (!res.ok) { SeatWise.toast(SeatWise.messageFrom(res), 'error'); return; }
+    const d = res.data;
+    const cancelled = [...d.cancelled_bookings.map(x => ({kind: 'booking', x, at: x.cancelled_at || x.created_at})),
+                       ...d.cancelled_holds.map(x => ({kind: 'hold', x, at: x.created_at}))]
+                      .sort((a, b) => new Date(b.at) - new Date(a.at));
+    document.getElementById('c-active').textContent = d.active_holds.length;
+    document.getElementById('c-confirmed').textContent = d.confirmed_bookings.length;
+    document.getElementById('c-expired').textContent = d.expired_holds.length;
+    document.getElementById('c-cancelled').textContent = cancelled.length;
+    fill('pane-active', d.active_holds, 'No active holds. Pick an event and hold some seats.',
+         hd => holdCard(hd, {showEvent: true, onChange: load}));
+    fill('pane-confirmed', d.confirmed_bookings, 'No confirmed bookings yet.',
+         bk => bookingCard(bk, {onChange: load}));
+    fill('pane-expired', d.expired_holds, 'Nothing has expired.', hd => historyCard(hd));
+    fill('pane-cancelled', cancelled, 'Nothing cancelled.',
+         c => c.kind === 'booking' ? bookingCard(c.x, {onChange: load}) : historyCard(c.x));
+  }
+  load();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+})();
+</script>
+{% endblock %}

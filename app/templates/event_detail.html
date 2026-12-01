@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% set active = 'events' %}
+{% block title %}Event{% endblock %}
+{% block content %}
+<a class="small text-decoration-none" href="/events">&larr; All events</a>
+<div class="row g-4 mt-1">
+  <div class="col-lg-7">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+      <h1 class="h2 mb-0" id="ev-name">Loading&hellip;</h1>
+      <span class="badge" id="ev-badge"></span>
+    </div>
+    <p class="text-body-secondary mb-3" id="ev-meta"></p>
+    <p id="ev-desc" class="mb-4"></p>
+
+    <div class="card mb-3"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-baseline mb-2">
+        <h2 class="h6 mb-0">Live availability</h2>
+        <span class="small text-body-secondary" id="ev-updated"></span>
+      </div>
+      <div id="ev-bar"></div>
+      <div class="row text-center mt-3 g-2">
+        <div class="col-4"><div class="stat stat-available"><div class="stat-n" id="n-available">-</div><div class="stat-l">Available</div></div></div>
+        <div class="col-4"><div class="stat stat-held"><div class="stat-n" id="n-held">-</div><div class="stat-l">On hold</div></div></div>
+        <div class="col-4"><div class="stat stat-booked"><div class="stat-n" id="n-booked">-</div><div class="stat-l">Booked</div></div></div>
+      </div>
+      <div id="ev-grid" class="mt-3"></div>
+      <div id="ev-legend" class="mt-2"></div>
+    </div></div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card reserve-card"><div class="card-body">
+      <h2 class="h5">Reserve seats</h2>
+      <div id="reserve-area"></div>
+    </div></div>
+    <div id="my-holds" class="mt-3"></div>
+    <div id="my-bookings" class="mt-3"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const { h, api, toast, messageFrom, fmtDate, seatBar, seatGrid, legend, holdCard, status } = SeatWise;
+  const EVENT_ID = {{ event_id | tojson }};
+  const LOGGED_IN = SeatWise.config.loggedIn;
+  const MAX = SeatWise.config.maxSeats;
+  let ev = null;
+  const $ = (id) => document.getElementById(id);
+  document.getElementById('ev-legend').append(legend());
+
+  function renderReserve() {
+    const area = $('reserve-area');
+    const keep = area.querySelector('select') ? area.querySelector('select').value : '1';
+    area.replaceChildren();
+    const started = new Date(ev.starts_at) <= new Date();
+    if (started) { area.append(h('p', {class: 'text-body-secondary mb-0'}, 'This event has already started.')); return; }
+    if (!LOGGED_IN) {
+      area.append(h('p', {class: 'text-body-secondary'}, 'Log in to hold seats. Your hold lasts a few minutes while you decide.'),
+        h('a', {class: 'btn btn-primary', href: '/login?next=' + encodeURIComponent('/events/' + EVENT_ID)}, 'Log in to reserve'),
+        h('a', {class: 'btn btn-link', href: '/register'}, 'Create account'));
+      return;
+    }
+    if (ev.available_seats <= 0) {
+      area.append(h('p', {class: 'mb-0'}, h('strong', {}, 'Sold out. '),
+        'Seats on hold may return if holders do not confirm, so check back soon.'));
+      return;
+    }
+    const max = Math.min(MAX, ev.available_seats);
+    const select = h('select', {class: 'form-select', id: 'qty', 'aria-label': 'Number of seats'});
+    for (let i = 1; i <= max; i++) select.append(h('option', {value: i}, i + (i === 1 ? ' seat' : ' seats')));
+    select.value = String(Math.min(Number(keep) || 1, max));
+    const btn = h('button', {class: 'btn btn-primary w-100', type: 'button'}, 'Hold seats');
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      const res = await api('POST', `/api/events/${EVENT_ID}/holds`, {quantity: Number(select.value)});
+      btn.disabled = false;
+      if (res.ok) toast(`Seats held. Confirm within ${Math.round(SeatWise.config.holdSeconds / 60)} minutes.`, 'success');
+      else toast(messageFrom(res), 'error');
+      await Promise.all([loadEvent(), loadMine()]);
+    });
+    area.append(
+      h('label', {class: 'form-label', for: 'qty'}, 'How many seats?'), select,
+      h('div', {class: 'form-text mb-3'}, `Up to ${MAX} per hold. The seats are yours for ${Math.round(SeatWise.config.holdSeconds / 60)} minutes.`),
+      btn);
+  }
+
+  function renderEvent() {
+    document.title = ev.name + ' · SeatWise';
+    $('ev-name').textContent = ev.name;
+    $('ev-meta').textContent = `${fmtDate(ev.starts_at)} · ${ev.location} · organised by ${ev.organiser}`;
+    $('ev-desc').textContent = ev.description || '';
+    const started = new Date(ev.starts_at) <= new Date();
+    const badge = $('ev-badge');
+    const b = started ? ['Started', 'secondary'] : ev.available_seats === 0 ? ['Sold out', 'dark'] : ['Open for booking', 'success'];
+    badge.className = 'badge text-bg-' + b[1];
+    badge.textContent = b[0];
+    $('n-available').textContent = ev.available_seats;
+    $('n-held').textContent = ev.held_seats;
+    $('n-booked').textContent = ev.booked_seats;
+    $('ev-bar').replaceChildren(seatBar(ev));
+    const grid = seatGrid(ev);
+    $('ev-grid').replaceChildren(...(grid ? [grid] : []));
+    $('ev-updated').textContent = 'updated ' + new Date().toLocaleTimeString();
+    renderReserve();
+  }
+
+  async function loadEvent() {
+    const res = await api('GET', `/api/events/${EVENT_ID}`);
+    if (res.ok) { ev = res.data.event; renderEvent(); }
+    else if (res.status === 404) $('ev-name').textContent = 'Event not found';
+  }
+
+  async function loadMine() {
+    if (!LOGGED_IN) return;
+    const res = await api('GET', '/api/me/bookings');
+    if (!res.ok) return;
+    const holds = res.data.active_holds.filter(x => x.event_id === EVENT_ID);
+    const mine = res.data.confirmed_bookings.filter(x => x.event_id === EVENT_ID);
+    const holdsBox = $('my-holds');
+    holdsBox.replaceChildren();
+    if (holds.length) holdsBox.append(h('h2', {class: 'h6'}, 'Your active holds'));
+    holds.forEach(hd => holdsBox.append(holdCard(hd, {onChange: () => { loadEvent(); loadMine(); }})));
+    const bookBox = $('my-bookings');
+    bookBox.replaceChildren();
+    if (mine.length) {
+      bookBox.append(h('h2', {class: 'h6'}, 'Your bookings for this event'));
+      mine.forEach(bk => bookBox.append(h('a', {class: 'd-block card card-body py-2 mb-2 text-decoration-none', href: '/bookings/' + bk.booking_ref},
+        h('span', {class: 'd-flex justify-content-between'}, h('strong', {}, bk.booking_ref), status('CONFIRMED')),
+        h('small', {class: 'text-body-secondary'}, bk.quantity + (bk.quantity === 1 ? ' seat' : ' seats')))));
+    }
+  }
+
+  loadEvent();
+  loadMine();
+  setInterval(() => { if (!document.hidden) loadEvent(); }, 5000);
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% set active = 'home' %}
+{% block title %}Event Seat Booking{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">Event Seat Booking</p>
+  <h1>Every seat sold exactly once.</h1>
+  <p class="lead">Hold seats for {{ config.HOLD_DURATION_SECONDS // 60 }} minutes, confirm with a retry-safe click,
+     and let the database guarantee nobody else gets the same seat.</p>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-light btn-lg" href="/events">Browse events</a>
+    {% if not current_user.is_authenticated %}
+    <a class="btn btn-outline-light btn-lg" href="/register">Create an account</a>
+    {% else %}
+    <a class="btn btn-outline-light btn-lg" href="/events/new">Create an event</a>
+    {% endif %}
+  </div>
+</section>
+
+<section class="my-5">
+  <h2 class="h4 mb-3">How it works</h2>
+  <div class="row g-3">
+    <div class="col-md-4"><div class="step-card"><span class="step-no">1</span><h3 class="h6">Hold</h3>
+      <p class="mb-0 text-body-secondary">Pick 1 to {{ config.MAX_SEATS_PER_HOLD }} seats. They are reserved for you and a visible countdown starts.</p></div></div>
+    <div class="col-md-4"><div class="step-card"><span class="step-no">2</span><h3 class="h6">Confirm</h3>
+      <p class="mb-0 text-body-secondary">Confirm before the timer ends. Pressed twice or on a bad connection? You still get one booking.</p></div></div>
+    <div class="col-md-4"><div class="step-card"><span class="step-no">3</span><h3 class="h6">Or let go</h3>
+      <p class="mb-0 text-body-secondary">Release a hold or cancel a booking, or just wait. The seats return to everyone automatically.</p></div></div>
+  </div>
+</section>
+
+<section class="my-5">
+  <div class="d-flex justify-content-between align-items-end mb-3">
+    <h2 class="h4 mb-0">Coming up</h2><a href="/events">See all events &rarr;</a>
+  </div>
+  <div class="row g-3" id="preview"><div class="col-12 text-body-secondary">Loading events&hellip;</div></div>
+</section>
+
+<section class="my-5 trust">
+  <h2 class="h4 mb-3">Why you can trust the numbers</h2>
+  <ul class="list-unstyled row g-3">
+    <li class="col-md-6"><strong>No overselling.</strong> Seat counts are protected by a database row lock, not by hopeful code.</li>
+    <li class="col-md-6"><strong>Holds release themselves.</strong> An expired hold stops counting the instant its time runs out.</li>
+    <li class="col-md-6"><strong>Retry-safe confirmation.</strong> The same idempotency key always returns the same booking.</li>
+    <li class="col-md-6"><strong>Your bookings are yours.</strong> The server refuses anyone else's holds and bookings.</li>
+  </ul>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(async function () {
+  const box = document.getElementById('preview');
+  const res = await SeatWise.api('GET', '/api/events');
+  box.replaceChildren();
+  if (!res.ok) { box.append(SeatWise.h('div', {class: 'col-12 text-danger'}, 'Could not load events right now.')); return; }
+  const upcoming = res.data.events.filter(e => new Date(e.starts_at) > new Date()).slice(0, 3);
+  if (!upcoming.length) { box.append(SeatWise.h('div', {class: 'col-12 text-body-secondary'}, 'No upcoming events yet. Be the first to create one!')); return; }
+  upcoming.forEach(ev => box.append(SeatWise.eventCard(ev)));
+})();
+</script>
+{% endblock %}

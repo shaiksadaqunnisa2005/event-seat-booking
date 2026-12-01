@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% set active = 'mine' %}
+{% block title %}Booking{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-6">
+  <div id="ticket"><p class="text-body-secondary">Loading your booking&hellip;</p></div>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const { h, api, toast, messageFrom, fmtDate, status } = SeatWise;
+  const REF = {{ booking_ref | tojson }};
+  const box = document.getElementById('ticket');
+
+  function row(label, value) {
+    // value may be plain text or an element (such as a status badge)
+    return h('div', {class: 'd-flex justify-content-between align-items-center py-2 border-bottom'},
+      h('span', {class: 'text-body-secondary'}, label), h('strong', {}, value));
+  }
+
+  function render(b) {
+    const confirmed = b.status === 'CONFIRMED';
+    const cancelBtn = h('button', {class: 'btn btn-outline-danger', type: 'button'}, 'Cancel booking');
+    cancelBtn.addEventListener('click', async () => {
+      if (!confirm('Cancel this booking? The seats go back on sale immediately.')) return;
+      cancelBtn.disabled = true;
+      const res = await api('DELETE', '/api/bookings/' + encodeURIComponent(b.booking_ref));
+      if (res.ok) { toast('Booking cancelled.', 'success'); render(res.data.booking); }
+      else { toast(messageFrom(res), 'error'); cancelBtn.disabled = false; }
+    });
+    box.replaceChildren(h('div', {class: 'card ticket'}, h('div', {class: 'card-body p-4'},
+      h('div', {class: 'text-center mb-3'},
+        h('div', {class: 'ticket-icon ' + (confirmed ? 'ok' : 'off'), 'aria-hidden': 'true'}, confirmed ? '\u2713' : '\u2715'),
+        h('h1', {class: 'h4 mt-2 mb-1'}, confirmed ? 'Booking confirmed' : 'Booking cancelled'),
+        h('p', {class: 'text-body-secondary mb-0'}, 'Keep this reference: ', h('strong', {class: 'ref'}, b.booking_ref))),
+      row('Event', b.event_name),
+      row('When', fmtDate(b.event_starts_at)),
+      row('Where', b.event_location),
+      row('Seats', String(b.quantity)),
+      row('Status', status(b.status)),
+      h('div', {class: 'd-flex flex-wrap gap-2 mt-4'},
+        h('a', {class: 'btn btn-primary', href: '/my-bookings'}, 'My bookings'),
+        h('a', {class: 'btn btn-outline-secondary', href: '/events/' + b.event_id}, 'View event'),
+        confirmed ? cancelBtn : null))));
+  }
+
+  (async function () {
+    const res = await api('GET', '/api/bookings/' + encodeURIComponent(REF));
+    if (res.ok) render(res.data.booking);
+    else box.replaceChildren(h('div', {class: 'text-center py-5'},
+      h('p', {class: 'display-6'}, 'Booking not found'),
+      h('p', {class: 'text-body-secondary'}, 'It may not exist, or it belongs to another account.'),
+      h('a', {class: 'btn btn-primary', href: '/my-bookings'}, 'My bookings')));
+  })();
+})();
+</script>
+{% endblock %}

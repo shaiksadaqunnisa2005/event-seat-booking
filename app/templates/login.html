@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-6 col-lg-5">
+  <div class="card auth-card"><div class="card-body p-4">
+    <h1 class="h4 mb-1">Welcome back</h1>
+    <p class="text-body-secondary">Log in to hold seats and see your bookings.</p>
+    <form id="form" novalidate>
+      <div class="mb-3"><label class="form-label" for="email">Email</label>
+        <input class="form-control" id="email" name="email" type="email" autocomplete="email" required>
+        <div class="invalid-feedback"></div></div>
+      <div class="mb-3"><label class="form-label" for="password">Password</label>
+        <input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required>
+        <div class="invalid-feedback"></div></div>
+      <div class="alert alert-danger py-2 d-none" id="form-error" role="alert"></div>
+      <button class="btn btn-primary w-100" id="submit" type="submit">Log in</button>
+    </form>
+    <p class="small text-body-secondary mt-3 mb-0">New here? <a href="/register">Create an account</a></p>
+  </div></div>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const { api, safeNext, showFieldErrors, clearFieldErrors, messageFrom } = SeatWise;
+  const form = document.getElementById('form');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearFieldErrors(form);
+    const btn = document.getElementById('submit');
+    btn.disabled = true;
+    const res = await api('POST', '/api/auth/login', {
+      email: form.email.value.trim(), password: form.password.value });
+    btn.disabled = false;
+    if (res.ok) { location.href = safeNext('/events'); return; }
+    if (res.data && res.data.details) showFieldErrors(form, res.data.details);
+    else { const box = document.getElementById('form-error'); box.textContent = messageFrom(res); box.classList.remove('d-none'); }
+  });
+})();
+</script>
+{% endblock %}

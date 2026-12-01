@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ code }}{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+  <p class="display-3 fw-bold text-body-secondary">{{ code }}</p>
+  <p class="lead">{{ message }}</p>
+  <a class="btn btn-primary" href="/events">Browse events</a>
+</div>
+{% endblock %}

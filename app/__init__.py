@@ -1,3 +1,5 @@
+from urllib.parse import quote
+
 import click
 from flask import Flask, abort, jsonify, redirect, request
 from sqlalchemy import text
@@ -22,7 +24,7 @@ def create_app(config_object=Config):
     login_manager.session_protection = "strong"
 
     from . import models  # noqa: F401  (registers tables with SQLAlchemy)
-    from .routes import auth, bookings, events, holds, me
+    from .routes import auth, bookings, events, holds, me, pages
     from .services.expiry import ensure_sweeper_running, expire_overdue_holds
 
     app.register_blueprint(auth.bp)
@@ -30,6 +32,7 @@ def create_app(config_object=Config):
     app.register_blueprint(holds.bp)
     app.register_blueprint(bookings.bp)
     app.register_blueprint(me.bp)
+    app.register_blueprint(pages.bp)
     register_error_handlers(app)
 
     @login_manager.user_loader
@@ -40,7 +43,7 @@ def create_app(config_object=Config):
     def unauthorized():
         if request.path.startswith("/api/"):
             return jsonify(error="unauthorized", message="Please log in."), 401
-        return redirect("/login")
+        return redirect("/login?next=" + quote(request.path, safe="/"))
 
     @app.before_request
     def start_background_sweeper():
@@ -79,16 +82,6 @@ def create_app(config_object=Config):
                         message="Send JSON or include the X-Requested-With header."),
                 415,
             )
-
-    @app.get("/")
-    def home():
-        """Placeholder landing page until the full frontend is built."""
-        return (
-            "<!doctype html><title>Event Seat Booking</title>"
-            "<h1>Event Seat Booking API</h1>"
-            "<p>Backend is running. Try <a href='/api/events'>/api/events</a> "
-            "or <a href='/health'>/health</a>.</p>"
-        )
 
     @app.get("/health")
     def health():

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% set active = 'new' %}
+{% block title %}Create event{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-7">
+  <h1 class="h3 mb-1">Create an event</h1>
+  <p class="text-body-secondary">The capacity is the exact number of seats that can ever be handed out.</p>
+  <form id="form" class="card card-body p-4" novalidate>
+    <div class="mb-3"><label class="form-label" for="name">Event name</label>
+      <input class="form-control" id="name" name="name" maxlength="150" required>
+      <div class="invalid-feedback"></div></div>
+    <div class="mb-3"><label class="form-label" for="description">Description</label>
+      <textarea class="form-control" id="description" name="description" rows="3" maxlength="2000"></textarea>
+      <div class="invalid-feedback"></div></div>
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label" for="location">Location</label>
+        <input class="form-control" id="location" name="location" maxlength="200" required>
+        <div class="invalid-feedback"></div></div>
+      <div class="col-md-6"><label class="form-label" for="starts_at">Date and time</label>
+        <input class="form-control" id="starts_at" name="starts_at" type="datetime-local" required>
+        <div class="form-text">Your local time.</div>
+        <div class="invalid-feedback"></div></div>
+      <div class="col-md-6"><label class="form-label" for="capacity">Capacity (seats)</label>
+        <input class="form-control" id="capacity" name="capacity" type="number" min="1" max="100000" step="1" required>
+        <div class="invalid-feedback"></div></div>
+    </div>
+    <div class="alert alert-danger py-2 mt-3 d-none" id="form-error" role="alert"></div>
+    <button class="btn btn-primary mt-4" id="submit" type="submit">Create event</button>
+  </form>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const { api, toast, messageFrom, showFieldErrors, clearFieldErrors } = SeatWise;
+  const form = document.getElementById('form');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearFieldErrors(form);
+    const local = form.starts_at.value;
+    const when = local ? new Date(local) : null;
+    const btn = document.getElementById('submit');
+    btn.disabled = true;
+    const res = await api('POST', '/api/events', {
+      name: document.getElementById('name').value.trim(),
+      description: form.description.value.trim(),
+      location: form.location.value.trim(),
+      // the server needs a timezone, so convert the local picker value to a precise UTC instant
+      starts_at: when && !isNaN(when) ? when.toISOString() : '',
+      // sent as a real number; the server rejects strings, decimals and booleans
+      capacity: form.capacity.value === '' ? null : Number(form.capacity.value),
+    });
+    btn.disabled = false;
+    if (res.ok) { toast('Event created.', 'success'); location.href = '/events/' + res.data.event.id; return; }
+    if (res.data && res.data.details) showFieldErrors(form, res.data.details);
+    else { const box = document.getElementById('form-error'); box.textContent = messageFrom(res); box.classList.remove('d-none'); }
+  });
+})();
+</script>
+{% endblock %}

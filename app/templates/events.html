@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% set active = 'events' %}
+{% block title %}Events{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+  <div><h1 class="h3 mb-1">Events</h1>
+    <p class="text-body-secondary mb-0">Availability refreshes automatically.</p></div>
+  <div class="d-flex gap-2">
+    <input id="search" class="form-control" type="search" placeholder="Search name or place" aria-label="Search events">
+    {% if current_user.is_authenticated %}<a class="btn btn-primary text-nowrap" href="/events/new">New event</a>{% endif %}
+  </div>
+</div>
+<div id="legend"></div>
+<div class="row g-3" id="upcoming"><div class="col-12 text-body-secondary">Loading events&hellip;</div></div>
+<details class="mt-4" id="ended-wrap" hidden>
+  <summary class="text-body-secondary">Events that have already started</summary>
+  <div class="row g-3 mt-1" id="ended"></div>
+</details>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const { h, api, eventCard, legend } = SeatWise;
+  let all = [];
+  document.getElementById('legend').append(legend());
+
+  function render() {
+    const q = document.getElementById('search').value.trim().toLowerCase();
+    const match = e => !q || e.name.toLowerCase().includes(q) || e.location.toLowerCase().includes(q);
+    const now = new Date();
+    const upcoming = all.filter(e => new Date(e.starts_at) > now && match(e));
+    const ended = all.filter(e => new Date(e.starts_at) <= now && match(e));
+    const up = document.getElementById('upcoming');
+    up.replaceChildren();
+    if (!upcoming.length) up.append(h('div', {class: 'col-12 text-body-secondary'}, all.length ? 'No matching upcoming events.' : 'No events yet.'));
+    upcoming.forEach(e => up.append(eventCard(e)));
+    const en = document.getElementById('ended');
+    en.replaceChildren();
+    ended.forEach(e => en.append(eventCard(e)));
+    document.getElementById('ended-wrap').hidden = ended.length === 0;
+  }
+
+  async function load() {
+    if (document.hidden) return;
+    const res = await api('GET', '/api/events');
+    if (res.ok) { all = res.data.events; render(); }
+  }
+  document.getElementById('search').addEventListener('input', render);
+  load();
+  setInterval(load, 8000);
+})();
+</script>
+{% endblock %}

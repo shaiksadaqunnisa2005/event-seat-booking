@@ -1,4 +1,4 @@
-from flask import jsonify, request
+from flask import jsonify, render_template, request
 
 from .services.errors import ServiceError
 
@@ -16,7 +16,7 @@ def register_error_handlers(app):
     def not_found(_e):
         if _is_api():
             return jsonify(error="not_found", message="Resource not found."), 404
-        return "Not found", 404
+        return render_template("error.html", code=404, message="We could not find that page."), 404
 
     @app.errorhandler(405)
     def method_not_allowed(_e):
