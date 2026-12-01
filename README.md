@@ -134,6 +134,8 @@ Run the verification script using:
 
 The project has **113 passing automated tests** after frontend integration.
 
+Run the test suite using:
+
 ```powershell
 .\venv\Scripts\python.exe -m pytest -q
 ```
@@ -191,7 +193,7 @@ flask --app app db upgrade
 flask --app app run --debug
 ```
 
-Open:
+Open the application at:
 
 http://127.0.0.1:5000
 
@@ -219,9 +221,8 @@ The Render free instance may spin down after inactivity, so the first request ca
 
 B.Tech — Artificial Intelligence and Data Science
 
-GitHub: https://github.com/shaiksadaqunnisa2005
-
-LinkedIn: https://www.linkedin.com/in/shaik-sadaqunnisa-6944a5358/
+- **GitHub:** https://github.com/shaiksadaqunnisa2005
+- **LinkedIn:** https://www.linkedin.com/in/shaik-sadaqunnisa-6944a5358/
 
 ---
 
