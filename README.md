@@ -1,72 +1,157 @@
-# Event Seat Booking Backend
+# SeatWise — Event Seat Booking System
 
-A backend application for managing event seat reservations with temporary seat holds, booking confirmation, cancellation, and automatic expiry.
+A full-stack event seat booking application built with Flask, PostgreSQL, and JavaScript. SeatWise supports temporary seat reservations, concurrency-safe booking confirmation, automatic hold expiry, and personalized booking management.
 
-**Live Application:** https://seat-booking-c1em.onrender.com
+- **Live Website:** https://seat-booking-c1em.onrender.com
+- **GitHub Repository:** https://github.com/shaiksadaqunnisa2005/event-seat-booking
+- **Health Check:** https://seat-booking-c1em.onrender.com/health
 
-**GitHub Repository:** https://github.com/shaiksadaqunnisa2005/event-seat-booking
+---
 
-## About the Project
+## Overview
 
-The Event Seat Booking Backend manages event reservations while preventing users from booking more seats than an event can accommodate.
+SeatWise allows users to browse events, register and log in, temporarily hold seats, confirm bookings, and manage their reservations.
 
-Users can register, log in, create events, check seat availability, temporarily hold seats, and confirm their bookings.
+The application uses PostgreSQL transactions and database row locking to prevent overselling when multiple users attempt to reserve the same event capacity.
 
-The application uses PostgreSQL transactions and database row locking to handle simultaneous booking requests safely.
+Temporary holds expire after two minutes. Booking confirmation supports idempotency, so retrying a request does not create duplicate bookings.
+
+Seats are allocated by quantity; individual numbered seats are not assigned.
 
 ## Features
 
+### Frontend
+- Responsive landing page and event listing.
 - User registration and login.
-- Event creation and management.
-- Event details and seat availability.
+- Create and browse events.
+- View event details and live seat availability.
+- Hold between 1 and 6 seats.
+- Visible countdown for temporary holds.
+- Confirm or release active holds.
+- View personal bookings and booking status.
+- View booking details and cancel confirmed bookings.
+- Login protection for user-specific pages.
+
+### Backend
+- Flask application with REST API endpoints.
+- User authentication and authorization.
+- Event creation and capacity management.
 - Temporary seat holds with expiry.
-- Booking confirmation using idempotency keys.
-- Booking cancellation.
-- Automatic expiry of temporary holds.
-- My Bookings endpoint for authenticated users.
-- Database constraints and indexes.
-- Concurrent booking protection.
+- Transaction-safe seat allocation.
+- Database row locking to prevent overselling.
+- Idempotent booking confirmation.
+- Booking cancellation and seat release.
+- Automatic expiry handling.
+- User-specific booking access.
+
+### Data Integrity
+- Database constraints for valid quantities and statuses.
+- Unique user email enforcement.
+- Unique booking references.
+- Unique booking per hold.
+- Indexed queries for event availability and booking lookups.
 
 ## Technology Stack
 
-| Technology | Purpose |
+| Component | Technology |
 |---|---|
-| Python | Backend programming |
-| Flask | REST API development |
-| SQLAlchemy | Database operations |
-| PostgreSQL | Relational database |
-| Flask-Migrate | Database migrations |
-| Pytest | Automated testing |
-| Git and GitHub | Version control |
-| Render | Application deployment |
+| Backend | Python, Flask |
+| Frontend | HTML, CSS, JavaScript, Jinja2 |
+| Database | PostgreSQL |
+| ORM | SQLAlchemy |
+| Migrations | Flask-Migrate |
+| Testing | Pytest |
+| Version Control | Git, GitHub |
+| Deployment | Render |
 
 ## Project Structure
 
 ```text
 event-booking/
-|
-|-- app/
-|   |-- models/
-|   |-- routes/
-|   |-- services/
-|   |-- static/
-|   |-- templates/
-|
-|-- migrations/
-|-- scripts/
-|   |-- check_schema.py
-|
-|-- tests/
-|-- .env.example
-|-- .gitignore
-|-- DEPLOY.md
-|-- PROMPTS.md
-|-- render.yaml
-|-- requirements.txt
-|-- wsgi.py
+│
+├── app/
+│   ├── __init__.py
+│   ├── errors.py
+│   ├── models/
+│   ├── routes/
+│   │   └── pages.py
+│   ├── services/
+│   ├── static/
+│   │   ├── css/
+│   │   └── js/
+│   └── templates/
+│
+├── migrations/
+├── scripts/
+│   └── check_schema.py
+├── tests/
+├── config.py
+├── requirements.txt
+├── .env.example
+├── PROMPTS.md
+├── DEPLOY.md
+└── README.md
 ```
 
-## Running the Project Locally
+## How the Booking System Works
+
+1. **Browse:** Users view available events and their seat availability.
+2. **Hold:** A signed-in user temporarily reserves a requested quantity of seats.
+3. **Countdown:** The hold remains active for two minutes.
+4. **Confirm:** The user confirms the hold before expiry.
+5. **Idempotency:** Repeated confirmation requests with the same idempotency key return the same booking.
+6. **Release:** Users can release holds or cancel confirmed bookings.
+7. **Expiry:** Expired holds stop counting against available capacity.
+
+The database manages concurrent reservations to ensure that event capacity is never exceeded.
+
+## Concurrency and Reliability Testing
+
+The project includes concurrency tests to verify safe seat allocation and booking confirmation.
+
+Verified scenarios include:
+
+- 100 simultaneous hold attempts for 10 available seats: 10 successful holds and 90 rejected attempts.
+- Repeated last-seat concurrency tests: only one request successfully reserves the final seat.
+- Requesting 225 seats for an event with capacity 50: allocation is limited to 50.
+- 20 simultaneous confirmations using the same idempotency key: one booking is created and subsequent requests return the existing booking.
+- Confirmation and cancellation race testing.
+- A lock-free negative control demonstrated why database locking is necessary to prevent overselling.
+
+## Database Schema Verification
+
+The database verification script checks important constraints and indexes.
+
+**Result: 13/13 schema checks passed locally.**
+
+Run the verification script using:
+
+```powershell
+.\venv\Scripts\python.exe scripts/check_schema.py
+```
+
+## Testing
+
+The project has **113 passing automated tests** after frontend integration.
+
+```powershell
+.\venv\Scripts\python.exe -m pytest -q
+```
+
+The frontend was also manually tested locally for:
+
+- Registration and login.
+- Event creation.
+- Temporary seat holds and countdown.
+- Booking confirmation.
+- My Bookings.
+- Booking cancellation.
+- Hold expiry and seat release.
+- Login protection.
+
+The deployed Render application was also manually tested for event browsing, registration, temporary holds, booking confirmation, and My Bookings.
+
+## Run Locally
 
 ### 1. Clone the repository
 
@@ -77,122 +162,62 @@ cd event-seat-booking
 
 ### 2. Create a virtual environment
 
-```bash
-python -m venv venv
-```
-
-### 3. Activate the environment
-
-Windows PowerShell:
-
 ```powershell
+python -m venv venv
 .\venv\Scripts\Activate.ps1
 ```
 
-### 4. Install dependencies
+### 3. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 5. Configure environment variables
+### 4. Configure environment variables
 
-Copy `.env.example` to `.env` and update the database connection string and secret key with your own local values.
+Copy `.env.example` to `.env` and configure the required database connection and application settings for your local environment.
 
-Never commit your real `.env` file or expose database credentials.
+Do not commit your `.env` file or expose database credentials.
 
-### 6. Run database migrations
-
-```bash
-flask db upgrade
-```
-
-### 7. Start the application
+### 5. Apply database migrations
 
 ```bash
-flask run
+flask --app app db upgrade
 ```
 
-The application will be available locally at:
-
-`http://127.0.0.1:5000`
-
-## API Functionality
-
-The backend provides endpoints for:
-
-- **Authentication:** Registration, login, and logout.
-- **Events:** Creating and viewing events.
-- **Seat Holds:** Temporarily reserving available seats.
-- **Confirmation:** Confirming a hold into a booking.
-- **Cancellation:** Cancelling an existing booking.
-- **My Bookings:** Viewing the authenticated user's booking information.
-- **Health Check:** Checking application health.
-
-For exact request formats and response structures, refer to the application routes and tests.
-
-## Concurrency and Data Integrity
-
-An important part of this project is preventing overselling when multiple users request seats simultaneously.
-
-The application uses database row locking and transactions to protect seat availability.
-
-Concurrency tests were performed using real threads and PostgreSQL.
-
-Some observed results:
-
-- 100 simultaneous requests for 10 seats resulted in 10 successful requests and 90 rejected requests.
-- Requests for 225 seats when capacity was 50 allocated only 50 seats.
-- 20 simultaneous confirmation requests with the same idempotency key produced one new confirmation and 19 replays.
-- A deliberately unsafe negative-control test demonstrated overselling when the row lock was removed.
-
-## Testing
-
-Run the complete test suite using:
+### 6. Start the application
 
 ```bash
-pytest -v
+flask --app app run --debug
 ```
 
-The completed local test suite reported:
+Open:
 
-**101 tests passed.**
+http://127.0.0.1:5000
 
-The database schema verification script can be run using:
+A PostgreSQL database configured for the application is required.
 
-```powershell
-.\venv\Scripts\python.exe scripts/check_schema.py
-```
-
-**Result:** 13/13 schema checks passed.
-
-## Live Deployment
+## Deployment
 
 The application is deployed on Render.
 
-- **Live URL:** https://seat-booking-c1em.onrender.com
+- **Live Application:** https://seat-booking-c1em.onrender.com
 - **Health Endpoint:** https://seat-booking-c1em.onrender.com/health
+- **Deployment Branch:** `main`
 
-The health endpoint was tested successfully and returned:
-
-```json
-{
-  "status": "ok"
-}
-```
-
-Note: The free Render service may sleep after inactivity, so the first request can take longer to respond.
+The Render free instance may spin down after inactivity, so the first request can take longer to respond.
 
 ## Documentation
 
-- `DEPLOY.md` - Deployment instructions.
-- `PROMPTS.md` - AI usage and development log.
+- `PROMPTS.md` — AI development prompts and development notes.
+- `DEPLOY.md` — Deployment instructions.
+- `scripts/check_schema.py` — Database constraint and index verification.
 
 ## Author
 
 **Shaik Sadaqunnisa**
 
-B.Tech - Artificial Intelligence and Data Science
+B.Tech — Artificial Intelligence and Data Science
 
 GitHub: https://github.com/shaiksadaqunnisa2005
 
@@ -200,4 +225,4 @@ LinkedIn: https://www.linkedin.com/in/shaik-sadaqunnisa-6944a5358/
 
 ---
 
-Developed as part of the **Snovasys Fresher Hiring Challenge 2026**.
+**SeatWise — Every seat sold exactly once.**
